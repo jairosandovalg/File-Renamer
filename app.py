@@ -18,9 +18,9 @@ uploaded_files = st.file_uploader(
 
 # Función para procesar y limpiar el nombre usando Expresiones Regulares (Regex)
 def limpiar_nombre(nombre_original):
-    # Busca el patrón de Serie (Letra + 3 números) seguido de guion y Correlativo (números)
-    # Ejemplo: F999-0912835 o E001-456
-    patron = r"([A-Z0-9]{4}-\d+)"
+    # Corrección del patrón: Busca una letra seguida de 3 números (o números/letras) y el correlativo
+    # Captura estructuras como F031-37962, E001-456, F999-0912835
+    patron = r"([A-Z][A-Z0-9]{3}-\d+)"
     resultado = re.search(patron, nombre_original)
     
     if resultado:
@@ -33,20 +33,23 @@ if uploaded_files:
     
     # Creamos un archivo ZIP en memoria para almacenar los archivos renombrados
     zip_buffer = io.BytesIO()
+    exito = False
     
     with zipfile.ZipFile(zip_buffer, "w", zipfile.ZIP_DEFLATED) as zip_file:
-        exito = False
-        
         for file in uploaded_files:
             nombre_original = file.name
-            # Separamos el nombre de la extensión (.pdf o .xml)
-            nombre_base, extension = nombre_original.rsplit('.', 1)
             
-            # Extraemos la parte importante (F999-0912835)
+            # Separamos el nombre de la extensión de forma segura (.pdf o .xml)
+            if '.' in nombre_original:
+                nombre_base, extension = nombre_original.rsplit('.', 1)
+            else:
+                nombre_base, extension = nombre_original, ""
+            
+            # Extraemos la parte importante (ej. F031-37962)
             nuevo_nombre_base = limpiar_nombre(nombre_base)
             
             if nuevo_nombre_base:
-                nuevo_nombre_completo = f"{nuevo_nombre_base}.{extension}"
+                nuevo_nombre_completo = f"{nuevo_nombre_base}.{extension}" if extension else nuevo_nombre_base
                 st.success(f"🔄 `{nombre_original}` ➡️ **`{nuevo_nombre_completo}`**")
                 
                 # Leemos el contenido original del archivo (sin modificarlo)
